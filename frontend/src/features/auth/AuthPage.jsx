@@ -18,7 +18,7 @@ export function AuthPage({ mode = 'login' }) {
     [error, setError] = useState('')
   const teacher = new URLSearchParams(location.search).get('role') === 'teacher'
   const title = {
-    login: 'Welcome Back',
+    login: 'Sign In',
     signup: 'Create Your Account',
     recovery: 'Reset Your Password',
     reset: 'Choose a Password',
@@ -100,11 +100,6 @@ export function AuthPage({ mode = 'login' }) {
   }
   return (
     <main className="narrow">
-      <p className="grasp-eyebrow">
-        {teacher || mode === 'enroll'
-          ? 'Help Your Students Discover What They Can Do'
-          : 'Your Next Team Win Starts Here'}
-      </p>
       <h1>{title}</h1>
       {mode === 'enroll' && (
         <p>

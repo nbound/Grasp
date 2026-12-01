@@ -139,14 +139,13 @@ function Editor({ id }) {
   return (
     <main className="wide">
       <p className="grasp-eyebrow">Quiz Builder</p>
-      <h1>
-        {id === 'new' ? 'What Will Make Your Students Say “Aha!”?' : quiz.title}
-      </h1>
-      <p>
-        {hosted
-          ? 'This quiz has been hosted. Duplicate it from your dashboard to change questions.'
-          : 'Give your students a good puzzle, helpful choices, and an explanation that makes the answer click.'}
-      </p>
+      <h1>{id === 'new' ? 'Create Quiz' : quiz.title}</h1>
+      {hosted && (
+        <p>
+          This quiz has been hosted. Duplicate it from your dashboard to change
+          questions.
+        </p>
+      )}
       <form onSubmit={save} className="stack" aria-busy={busy}>
         <fieldset
           disabled={hosted || busy || (!!error && !quiz.title && id !== 'new')}

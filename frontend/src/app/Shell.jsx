@@ -89,7 +89,7 @@ export function Shell() {
           <Outlet />
         </Suspense>
       </div>
-      <footer>Grasp · Your Knowledge. Your Team. Your Next Win.</footer>
+      <footer>Grasp</footer>
     </div>
   )
 }
@@ -105,7 +105,7 @@ export function ProtectedRoute({ teacher = false }) {
   if (!auth.client)
     return (
       <main>
-        <h1>Connect Your Classroom</h1>
+        <h1>Configuration Required</h1>
         <p>
           Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in
           frontend/.env.local, then restart the frontend.

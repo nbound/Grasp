@@ -24,8 +24,8 @@ const PHONE = {
 const DEFAULT_POINTS = 1000 // QuizEditor default for a new question
 const TEAMS = ['Foxes', 'Owls'] // teamIdentity: team 1 = Foxes, team 2 = Owls
 const OUTCOME_HEADINGS = {
-  correct: '✓ Correct! Points for Your Team.',
-  wrong: '↗ Learn It. Win the Next One.',
+  correct: '✓ Correct',
+  wrong: 'Incorrect',
   none: '— No Answer Submitted.',
 }
 const QUESTIONS = [
@@ -197,9 +197,7 @@ async function hostQuiz(page, title) {
     .filter({ has: page.getByRole('heading', { name: title, exact: true }) })
     .getByRole('button', { name: 'Host', exact: true })
     .click()
-  await expect(
-    page.getByRole('heading', { name: 'Help Your Students Find Their Spark.' }),
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Game Lobby' })).toBeVisible()
   return (await page.locator('.game-pin').innerText()).trim()
 }
 
@@ -215,7 +213,7 @@ async function newStudentPage(browser, contexts, errors, label) {
 async function submitJoin(page, pin, nickname) {
   await page.getByLabel('Game PIN').fill(pin)
   await page.getByLabel('Your Nickname').fill(nickname)
-  await page.getByRole('button', { name: 'Join Your Team →' }).click()
+  await page.getByRole('button', { name: 'Join Game' }).click()
 }
 
 async function joinStudents(browser, contexts, errors, pin, nicknames) {
@@ -224,7 +222,7 @@ async function joinStudents(browser, contexts, errors, pin, nicknames) {
     const page = await newStudentPage(browser, contexts, errors, nickname)
     await submitJoin(page, pin, nickname)
     await expect(
-      page.getByRole('heading', { name: 'You’re In. Play for Your Team.' }),
+      page.getByRole('heading', { name: 'Game Lobby' }),
     ).toBeVisible()
     await expect(
       page.getByText(`You are ${nickname}, on ${teamOf(i)}.`, { exact: true }),
@@ -397,7 +395,7 @@ async function playGame({ host, students, timed }) {
       .click()
   }
   await expect(
-    host.getByRole('heading', { name: 'Look What Your Students Figured Out.' }),
+    host.getByRole('heading', { name: 'Game Results' }),
   ).toBeVisible()
   const results = await readResults(host)
   expect(results).toEqual(expectedResults(nicknames, PLAN))
@@ -565,7 +563,7 @@ test('GR-38, GR-22, GR-23: a 5 s timed quiz closes itself and scores exactly lik
     for (const student of [...timedStudents, ...untimedStudents]) {
       await expect(
         student.page.getByRole('heading', {
-          name: 'Knowledge Played. Points Earned.',
+          name: 'Game Results',
         }),
       ).toBeVisible()
       const own = await readResults(student.page)
@@ -663,7 +661,7 @@ test('GR-34: students who reload mid-question and mid-feedback keep their nickna
     for (const student of [ada, ben]) {
       await expect(
         student.page.getByRole('heading', {
-          name: 'Knowledge Played. Points Earned.',
+          name: 'Game Results',
         }),
       ).toBeVisible()
       expect(await readResults(student.page)).toEqual(

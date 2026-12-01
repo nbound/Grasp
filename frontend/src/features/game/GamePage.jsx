@@ -221,16 +221,7 @@ function Game({ sessionId }) {
             <>
               <div className="lobby-hero">
                 <div>
-                  <p className="grasp-eyebrow">
-                    {state.isHost
-                      ? 'Make Space for Questions. Help Every Student Join In.'
-                      : 'Bring Your Class Knowledge. Take the Lead.'}
-                  </p>
-                  <h1>
-                    {state.isHost
-                      ? 'Help Your Students Find Their Spark.'
-                      : 'You’re In. Play for Your Team.'}
-                  </h1>
+                  <h1>Game Lobby</h1>
                   <p>
                     Join at <strong>{window.location.origin}/join</strong>
                   </p>
@@ -385,9 +376,9 @@ function Game({ sessionId }) {
                         {state.isHost
                           ? 'Answer Revealed'
                           : state.feedback.correct
-                            ? '✓ Correct! Points for Your Team.'
+                            ? '✓ Correct'
                             : state.submitted
-                              ? '↗ Learn It. Win the Next One.'
+                              ? 'Incorrect'
                               : '— No Answer Submitted.'}
                       </h2>
                       <p>
@@ -406,16 +397,7 @@ function Game({ sessionId }) {
               )}
               {state.phase === 'results' && (
                 <>
-                  <h1>
-                    {state.isHost
-                      ? 'Look What Your Students Figured Out.'
-                      : 'Knowledge Played. Points Earned.'}
-                  </h1>
-                  <p>
-                    {state.isHost
-                      ? 'Use these answers to spot what clicked, find who needs a hand, and plan your students’ next aha! moment.'
-                      : 'The final scores are in. Review the answers, sharpen your knowledge, and come back stronger.'}
-                  </p>
+                  <h1>Game Results</h1>
                   <button onClick={download}>
                     Download {state.isHost ? 'Class' : 'My'} CSV
                   </button>

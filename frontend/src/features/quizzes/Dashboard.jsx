@@ -87,10 +87,6 @@ export function Dashboard() {
         <div>
           <p className="grasp-eyebrow">Teacher Workspace</p>
           <h1>Your Quizzes</h1>
-          <p className="grasp-muted">
-            Spark Your Students’ Curiosity. Turn Today’s Lesson Into Tomorrow’s
-            Aha!
-          </p>
         </div>
         <Link className="grasp-button" to="/teacher/quizzes/new">
           Create Quiz +
@@ -105,11 +101,7 @@ export function Dashboard() {
       {quizzes?.length === 0 && (
         <section className="grasp-card teacher-welcome">
           <div>
-            <h2>Your First Quiz Starts Here</h2>
-            <p>
-              Start with a question your students will love puzzling over. Help
-              them connect ideas, learn together, and celebrate what clicks.
-            </p>
+            <h2>No Quizzes Yet</h2>
           </div>
           <KnowledgeShapes />
         </section>
@@ -122,10 +114,7 @@ export function Dashboard() {
               {quiz.game_mode.replaceAll('_', ' ')}
             </p>
             <h2>{quiz.title}</h2>
-            <p>
-              {quiz.description ||
-                'A fresh chance to help your students connect the dots.'}
-            </p>
+            {quiz.description && <p>{quiz.description}</p>}
             <div className="actions">
               <Link to={`/teacher/quizzes/${quiz.id}`}>
                 {quiz.game_sessions[0].count ? 'View' : 'Edit'}

@@ -12,10 +12,9 @@ export function LobbyPage() {
   return (
     <main>
       <p className="grasp-eyebrow">Game {lobby.pin}</p>
-      <h1>You’re in, {player.nickname}.</h1>
+      <h1>Game Lobby</h1>
       <p className="grasp-muted">
-        Settle in. Your teacher will start the first question when everyone is
-        ready.
+        Your teacher will start the game when everyone has joined.
       </p>
       {mode === 'demo' && (
         <p className="grasp-note">
@@ -24,7 +23,7 @@ export function LobbyPage() {
         </p>
       )}
       <Card aria-labelledby="lobby-title">
-        <h2 id="lobby-title">Ready to learn together</h2>
+        <h2 id="lobby-title">Lobby Details</h2>
         <dl className="grasp-stats">
           <div>
             <dt>Your team</dt>
