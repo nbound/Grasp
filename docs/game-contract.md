@@ -17,13 +17,26 @@ On reconnect or uncertain delivery, request `game_sync` before retrying.
 | `game_reveal` | `sessionId`, current `revision`                                       | `{}`                                                              |
 | `game_next`   | `sessionId`, current `revision`                                       | `{}`                                                              |
 | `game_end`    | `sessionId`, current `revision`                                       | `{}`                                                              |
-| `game_answer` | `sessionId`, `questionId`, zero-based `choice`, UUID `requestId`      | `accepted: true`, `duplicate: boolean`                            |
+| `game_answer` | `sessionId`, `questionId`, either zero-based `choice` or `text`, UUID `requestId` | `accepted: true`, `duplicate: boolean`                      |
 
 `game_update` pushes the complete audience-filtered state. It includes protocol
 `version: 1`, session ID, revision, phase, roster/presence, own player/team IDs,
 current public question, own submission status, deadline/server clock, and only
 the currently releasable feedback, scoreboard and result rows. Clients discard
 older revisions. Equal revisions may carry updated connection presence.
+
+Questions have `type`: `multiple_choice` (the default for legacy questions),
+`true_false`, or `fill_in_blank`. Multiple choice keeps four choices in the editor;
+True/False uses `choices: ["True", "False"]` and indices 0/1. Fill-in-the-blank
+uses `choices: []` and accepts a nonblank `text` string of at most 1000 characters.
+Send exactly one of `choice` or `text`; the database checks it against the saved
+question type. Text matching ignores case and trims/collapses whitespace, but
+otherwise requires the teacher's exact answer (no fuzzy matching or alternate answers).
+The player's own original text is returned as `submittedText` for reconnects.
+`feedback.correctAnswer` contains the display answer for all types, only when
+feedback is released. Text answer keys are never included in the public question.
+Choice distributions are omitted for fill-in-the-blank questions. Results, CSV,
+and study review include the original submitted text and the teacher's answer.
 
 Phases: `lobby -> question -> feedback -> question ... -> results`. The feedback
 transition locks answers atomically. A timer closes the question at the database
@@ -32,8 +45,8 @@ Ending early includes unanswered questions in reports with zero attempts/points.
 
 Host operations use revision checks to prevent repeated transitions. A stale request
 returns `STALE_VERSION`; sync and review before retrying. Answer identity is the
-durable `(player_id, question_id)` uniqueness constraint. A same-choice retry succeeds
-without rescoring even after the phase advances; a different choice returns
+durable `(player_id, question_id)` uniqueness constraint. An identical choice/text retry succeeds
+without rescoring even after the phase advances; a different response returns
 `ALREADY_ANSWERED`. Accepted answers commit before acknowledgements. Attempt count is
 one; missing answers are zero. Client-supplied time and score fields are ignored.
 

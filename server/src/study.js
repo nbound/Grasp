@@ -1,5 +1,6 @@
 import { PublicError } from "./errors.js";
 import { unwrap } from "./game/repository.js";
+import { correctAnswer, submittedAnswer } from "./game/state.js";
 
 export function studyStreak(dates, now = new Date()) {
   const days = new Set(
@@ -32,7 +33,7 @@ export function studyRepository(admin) {
         admin
           .from("answers")
           .select(
-            "created_at,is_correct,question_id,selected_index,questions(prompt,choices,correct_index,explanation),players!inner(user_id),game_sessions!inner(status)",
+            "created_at,is_correct,question_id,selected_index,answer_text,questions(prompt,question_type,choices,correct_index,correct_answer,explanation),players!inner(user_id),game_sessions!inner(status)",
           )
           .eq("players.user_id", user.id)
           .eq("game_sessions.status", "finished")
@@ -87,8 +88,8 @@ export function studyRepository(admin) {
           .map((a) => ({
             questionId: a.question_id,
             prompt: a.questions.prompt,
-            answer: a.questions.choices[a.selected_index],
-            correctAnswer: a.questions.choices[a.questions.correct_index],
+            answer: submittedAnswer(a.questions, a),
+            correctAnswer: correctAnswer(a.questions),
             explanation: a.questions.explanation,
           })),
       };

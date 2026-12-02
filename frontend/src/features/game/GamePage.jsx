@@ -58,6 +58,41 @@ function Scores({ state }) {
     </section>
   )
 }
+function TextAnswer({ state, disabled, command }) {
+  const [text, setText] = useState('')
+  const locked = disabled || state.submitted || state.phase !== 'question'
+  return (
+    <form
+      className="grasp-card stack"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!locked && text.trim())
+          void command('answer', {
+            questionId: state.question.id,
+            text,
+            requestId: crypto.randomUUID(),
+          })
+      }}
+    >
+      <label>
+        Your Answer
+        <input
+          required
+          maxLength={1000}
+          disabled={locked}
+          value={state.submitted ? (state.submittedText ?? '') : text}
+          onChange={(event) => setText(event.target.value)}
+        />
+      </label>
+      <p className="grasp-muted">
+        Capitalization and extra whitespace do not affect your answer.
+      </p>
+      <button className="grasp-button" disabled={locked || !text.trim()}>
+        {state.submitted ? 'Answer Saved' : 'Submit Answer'}
+      </button>
+    </form>
+  )
+}
 export function GamePage() {
   const { sessionId } = useParams()
   return <Game key={sessionId} sessionId={sessionId} />
@@ -324,6 +359,9 @@ function Game({ sessionId }) {
                       <p role="status">
                         {state.answerCount} of {state.players.length} answered
                       </p>
+                      {state.question.type === 'fill_in_blank' && (
+                        <p>Fill in the blank · Players enter a text answer.</p>
+                      )}
                       <ol>
                         {state.question.choices.map((choice, i) => (
                           <li key={i}>
@@ -335,6 +373,13 @@ function Game({ sessionId }) {
                         ))}
                       </ol>
                     </section>
+                  ) : state.question.type === 'fill_in_blank' ? (
+                    <TextAnswer
+                      key={state.question.id}
+                      state={state}
+                      disabled={disabled}
+                      command={command}
+                    />
                   ) : (
                     <div className="answer-grid">
                       {state.question.choices.map((choice, i) => (
@@ -383,7 +428,8 @@ function Game({ sessionId }) {
                       </h2>
                       <p>
                         <strong>
-                          {state.question.choices[state.feedback.correctIndex]}
+                          {state.feedback.correctAnswer ??
+                            state.question.choices[state.feedback.correctIndex]}
                         </strong>
                       </p>
                       <p>{state.feedback.explanation}</p>

@@ -5,6 +5,15 @@ the repository root, including in Windows PowerShell or a macOS/Linux terminal.
 For frontend/backend configuration and release steps, see the
 [deployment guide](../docs/deployment.md).
 
+Question types require migration `20261201000000_question_types.sql` before deploying
+the updated server and frontend. It adds `questions.question_type` (default
+`multiple_choice`), `questions.correct_answer`, and `answers.answer_text`, plus
+type-specific constraints and updated save/scoring RPCs. Existing questions and
+answers retain their multiple-choice behavior. True/False stores fixed True/False
+choices; fill-in-the-blank stores an empty choices array and a null correct index.
+Apply the migration through the normal Supabase deployment process; do not reapply
+the concatenated schema snapshot to an existing database.
+
 ## Local verification
 
 ### Embedded database tests

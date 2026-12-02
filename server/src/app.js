@@ -215,11 +215,17 @@ export function createApp({ config, repository }) {
         if (action === "answer") {
           validateSessionId(payload?.questionId);
           validateSessionId(payload?.requestId);
-          if (
-            !Number.isInteger(payload.choice) ||
-            payload.choice < 0 ||
-            payload.choice > 5
-          )
+          const choiceAnswer =
+            Number.isInteger(payload.choice) &&
+            payload.choice >= 0 &&
+            payload.choice <= 5 &&
+            payload.text === undefined;
+          const textAnswer =
+            typeof payload.text === "string" &&
+            payload.text.trim().length > 0 &&
+            payload.text.length <= 1000 &&
+            payload.choice === undefined;
+          if (!choiceAnswer && !textAnswer)
             throw new PublicError("INVALID_INPUT");
         } else if (!Number.isInteger(payload?.revision))
           throw new PublicError("INVALID_INPUT");

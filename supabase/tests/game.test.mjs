@@ -11,6 +11,122 @@ import {
   question,
 } from "./game-fixture.mjs";
 
+test("mixed question types persist, validate, score and retry without changing legacy defaults", async (t) => {
+  const f = await database();
+  t.after(() => f.close());
+  const tf = {
+    ...question("The sky is blue."),
+    question_type: "true_false",
+    choices: ["True", "False"],
+    correct_index: 0,
+  };
+  const blank = {
+    ...question("The city is ___."),
+    question_type: "fill_in_blank",
+    choices: [],
+    correct_index: null,
+    correct_answer: "New York",
+  };
+  const save = (questions, revision = 0) =>
+    f.as(teacherA, "select public.save_quiz($1,$2,$3,$4)", [
+      quizA,
+      revision,
+      JSON.stringify({ title: "Mixed" }),
+      JSON.stringify(questions),
+    ]);
+  for (const invalid of [
+    { ...tf, choices: ["Yes", "No"] },
+    { ...tf, correct_index: 2 },
+    { ...blank, correct_answer: " \t\n" },
+    { ...blank, correct_answer: "x".repeat(1001) },
+    { ...blank, correct_answer: null },
+    { ...blank, correct_index: 0 },
+    { ...blank, choices: ["secret", "other"] },
+    { ...question(), question_type: "unknown" },
+  ])
+    await assert.rejects(save([invalid]));
+  await save([question(), tf, blank]);
+  const stored = await f.as(
+    teacherA,
+    "select * from public.questions where quiz_id=$1 order by position",
+    [quizA],
+  );
+  assert.deepEqual(
+    stored.map((q) => q.question_type),
+    ["multiple_choice", "true_false", "fill_in_blank"],
+  );
+  await save(stored, 1); // Opening and saving an existing mixed quiz.
+  const copy = await f.scalar(
+    f.as(teacherA, "select public.save_quiz(null,null,$1,$2)", [
+      JSON.stringify({ title: "Copy" }),
+      JSON.stringify(stored),
+    ]),
+  );
+  assert.equal(
+    (
+      await f.as(
+        teacherA,
+        "select correct_answer from public.questions where quiz_id=$1 and position=2",
+        [copy],
+      )
+    )[0].correct_answer,
+    "New York",
+  );
+  const session = await f.host();
+  await f.join();
+  await f.join(studentB, "Second");
+  const advance = async (action) =>
+    f.command(teacherA, session, action, {
+      revision: (await f.data(session)).session.revision,
+    });
+  await advance("start");
+  for (let index = 0; index < 3; index++) {
+    const q = (await f.data(session)).questions[index];
+    const answer = (user, payload) =>
+      f.command(user, session, "answer", { questionId: q.id, ...payload });
+    const valid =
+      index === 2
+        ? { text: "  nEw \t YORK\n" }
+        : { choice: index === 0 ? 1 : 0 };
+    for (const invalid of [
+      {},
+      { text: "" },
+      { text: " \t\n" },
+      { text: "x".repeat(1001) },
+      { text: 1 },
+      { choice: 0, text: "New York" },
+      { choice: 1.5 },
+      index === 2 ? { choice: 0 } : { text: "New York" },
+      ...(index === 1 ? [{ choice: 2 }] : []),
+    ])
+      await assert.rejects(answer(studentA, invalid), /INVALID_INPUT/);
+    assert.equal((await answer(studentA, valid)).duplicate, false);
+    assert.equal((await answer(studentA, valid)).duplicate, true);
+    const wrong =
+      index === 2 ? { text: "York" } : { choice: index === 0 ? 0 : 1 };
+    await assert.rejects(answer(studentA, wrong), /ALREADY_ANSWERED/);
+    await answer(studentB, wrong);
+    await advance("reveal");
+    assert.equal((await answer(studentA, valid)).duplicate, true);
+    await advance("next");
+  }
+  const data = await f.data(session);
+  assert.equal(data.session.phase, "results");
+  assert.equal(data.answers.length, 6);
+  assert.equal(data.players.find((p) => p.user_id === studentA).score, 3000);
+  assert.equal(data.players.find((p) => p.user_id === studentB).score, 0);
+  assert.equal(
+    data.answers.find((a) => a.answer_text?.includes("nEw")).is_correct,
+    true,
+  );
+  assert.deepEqual(
+    await f.as(studentA, "select * from public.questions where quiz_id=$1", [
+      quizA,
+    ]),
+    [],
+  );
+});
+
 test("game creation migration, authoritative roles, atomic saves and durable scoring", async (t) => {
   const f = await database();
   t.after(() => f.close());

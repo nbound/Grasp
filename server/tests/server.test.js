@@ -92,6 +92,37 @@ async function fixture(t, repo = repository()) {
 const emit = (socket, event, data = {}) =>
   socket.timeout(2000).emitWithAck(event, data);
 
+test("answer sockets accept one bounded choice or text response and reject ambiguous payloads", async (t) => {
+  const repo = repository();
+  const received = [];
+  repo.command = async (_user, _session, _action, payload) => {
+    received.push(payload);
+    return { accepted: true };
+  };
+  const f = await fixture(t, repo);
+  const socket = await f.connect("student");
+  const send = (answer) =>
+    emit(socket, "game_answer", {
+      sessionId,
+      questionId: quizId,
+      requestId: sessionId,
+      ...answer,
+    });
+  for (const answer of [{ choice: 0 }, { choice: 1 }, { text: "New York" }])
+    assert.equal((await send(answer)).ok, true);
+  for (const answer of [
+    {},
+    { text: " \t\n" },
+    { text: "x".repeat(1001) },
+    { text: 2 },
+    { choice: 0, text: "New York" },
+    { choice: 1.5 },
+    { choice: -1 },
+  ])
+    assert.equal((await send(answer)).error.code, "INVALID_INPUT");
+  assert.equal(received.length, 3);
+});
+
 test("config validates deployment origins and never prints supplied secrets", () => {
   const env = {
     SUPABASE_URL: "https://example.supabase.co",

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useBlocker, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../../app/AuthContext.js'
-import { emptyQuestion, validateQuiz } from './model.js'
+import { changeQuestionType, emptyQuestion, validateQuiz } from './model.js'
 
 export function QuizEditor() {
   const { id } = useParams()
@@ -241,6 +241,19 @@ function Editor({ id }) {
                 </div>
               </div>
               <label>
+                Question Type
+                <select
+                  value={q.question_type ?? 'multiple_choice'}
+                  onChange={(e) =>
+                    updateQuestion(index, changeQuestionType(e.target.value))
+                  }
+                >
+                  <option value="multiple_choice">Multiple Choice</option>
+                  <option value="true_false">True/False</option>
+                  <option value="fill_in_blank">Fill in the Blank</option>
+                </select>
+              </label>
+              <label>
                 Prompt
                 <textarea
                   required
@@ -251,37 +264,61 @@ function Editor({ id }) {
                   }
                 />
               </label>
-              <fieldset className="stack">
-                <legend>Choices · Select the Correct Answer</legend>
-                {q.choices.map((choice, c) => (
-                  <div className="choice-editor" key={c}>
+              {q.question_type === 'fill_in_blank' ? (
+                <div className="stack">
+                  <label>
+                    Correct Answer
                     <input
-                      type="radio"
-                      name={`correct-${index}`}
-                      aria-label={`Choice ${c + 1} is correct for question ${index + 1}`}
-                      checked={q.correct_index === c}
-                      onChange={() =>
-                        updateQuestion(index, { correct_index: c })
+                      required
+                      maxLength={1000}
+                      aria-describedby={`answer-help-${index}`}
+                      value={q.correct_answer ?? ''}
+                      onChange={(e) =>
+                        updateQuestion(index, {
+                          correct_answer: e.target.value,
+                        })
                       }
                     />
-                    <label>
-                      Choice {c + 1}
+                  </label>
+                  <p id={`answer-help-${index}`} className="grasp-muted">
+                    Use ___ in the prompt for the blank. Answers ignore
+                    capitalization and extra whitespace.
+                  </p>
+                </div>
+              ) : (
+                <fieldset className="stack">
+                  <legend>Choices · Select the Correct Answer</legend>
+                  {q.choices.map((choice, c) => (
+                    <div className="choice-editor" key={c}>
                       <input
-                        required
-                        maxLength={1000}
-                        value={choice}
-                        onChange={(e) =>
-                          updateQuestion(index, {
-                            choices: q.choices.map((v, i) =>
-                              i === c ? e.target.value : v,
-                            ),
-                          })
+                        type="radio"
+                        name={`correct-${index}`}
+                        aria-label={`Choice ${c + 1} is correct for question ${index + 1}`}
+                        checked={q.correct_index === c}
+                        onChange={() =>
+                          updateQuestion(index, { correct_index: c })
                         }
                       />
-                    </label>
-                  </div>
-                ))}
-              </fieldset>
+                      <label>
+                        Choice {c + 1}
+                        <input
+                          required
+                          maxLength={1000}
+                          value={choice}
+                          readOnly={q.question_type === 'true_false'}
+                          onChange={(e) =>
+                            updateQuestion(index, {
+                              choices: q.choices.map((v, i) =>
+                                i === c ? e.target.value : v,
+                              ),
+                            })
+                          }
+                        />
+                      </label>
+                    </div>
+                  ))}
+                </fieldset>
+              )}
               <label>
                 Explanation
                 <textarea

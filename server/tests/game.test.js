@@ -90,3 +90,45 @@ test("CSV quotes multiline content and neutralizes spreadsheet formula injection
   assert.ok(result.includes('"a,b\n""c"""'));
   assert.ok(result.includes('"\'@SUM(1)"'));
 });
+
+test("text answers stay private until feedback and appear in reconnects and results", () => {
+  const d = fixture();
+  Object.assign(d.questions[0], {
+    question_type: "fill_in_blank",
+    choices: [],
+    correct_index: null,
+    correct_answer: "New York",
+  });
+  Object.assign(d.answers[0], {
+    selected_index: null,
+    answer_text: "new   YORK",
+  });
+  d.players.push({ id: "other", user_id: "other", team_number: 1, score: 0 });
+  for (const mode of ["instant", "after_question", "end"]) {
+    d.session.feedback_mode = mode;
+    d.session.phase = "question";
+    const own = gameView(d, "u");
+    assert.equal(own.question.type, "fill_in_blank");
+    assert.deepEqual(own.question.choices, []);
+    assert.equal(own.question.correct_answer, undefined);
+    assert.equal(own.submittedText, "new   YORK");
+    assert.equal(gameView(d, "other").submittedText, undefined);
+    assert.equal(gameView(d, "other").feedback, null);
+    assert.equal(gameView(d, "h").submittedText, undefined);
+    assert.equal(
+      own.feedback?.correctAnswer ?? null,
+      mode === "instant" ? "New York" : null,
+    );
+    d.session.phase = "feedback";
+    assert.equal(gameView(d, "h").distribution, undefined);
+    assert.equal(
+      gameView(d, "u").feedback?.correctAnswer ?? null,
+      mode === "end" ? null : "New York",
+    );
+  }
+  d.session.phase = "results";
+  const result = gameView(d, "u").results[0];
+  assert.equal(result.answer, "new   YORK");
+  assert.equal(result.correctAnswer, "New York");
+  assert.ok(csv([result]).includes('"new   YORK","New York"'));
+});

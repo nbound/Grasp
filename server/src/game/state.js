@@ -75,16 +75,19 @@ export function gameView(data, userId, presence = new Set()) {
         ? {
             id: question.id,
             prompt: question.prompt,
+            type: question.question_type ?? "multiple_choice",
             choices: question.choices,
             points: question.points,
           }
         : null,
     submitted: !!own,
     selectedIndex: own?.selected_index,
+    submittedText: own?.answer_text,
     feedback:
       feedback && question
         ? {
             correctIndex: question.correct_index,
+            correctAnswer: correctAnswer(question),
             explanation: question.explanation,
             correct: own?.is_correct ?? false,
             points: own?.points_awarded ?? 0,
@@ -93,7 +96,10 @@ export function gameView(data, userId, presence = new Set()) {
         : null,
     answerCount: host ? currentAnswers.length : undefined,
     distribution:
-      host && s.phase !== "question" && question
+      host &&
+      s.phase !== "question" &&
+      question &&
+      question.question_type !== "fill_in_blank"
         ? question.choices.map(
             (_, i) =>
               currentAnswers.filter((a) => a.selected_index === i).length,
@@ -104,6 +110,19 @@ export function gameView(data, userId, presence = new Set()) {
     results:
       s.phase === "results" ? resultRows(data, host ? null : player.id) : [],
   };
+}
+
+export function correctAnswer(question) {
+  return question.question_type === "fill_in_blank"
+    ? question.correct_answer
+    : question.choices[question.correct_index];
+}
+
+export function submittedAnswer(question, answer) {
+  if (!answer) return "";
+  return question.question_type === "fill_in_blank"
+    ? answer.answer_text
+    : question.choices[answer.selected_index];
 }
 
 export function resultRows({ players, questions, answers }, playerId = null) {
@@ -120,8 +139,8 @@ export function resultRows({ players, questions, answers }, playerId = null) {
           team: p.team_number,
           questionId: q.id,
           question: q.prompt,
-          answer: a ? q.choices[a.selected_index] : "",
-          correctAnswer: q.choices[q.correct_index],
+          answer: submittedAnswer(q, a),
+          correctAnswer: correctAnswer(q),
           explanation: q.explanation,
           correct: a?.is_correct ?? false,
           attempts: a?.attempts ?? 0,
