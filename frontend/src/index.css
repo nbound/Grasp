@@ -17,6 +17,14 @@ body {
   margin: 0;
 }
 
+label,
+input,
+select,
+textarea,
+button {
+  font-family: var(--grasp-font-family);
+}
+
 #root {
   width: 100%;
   text-align: center;

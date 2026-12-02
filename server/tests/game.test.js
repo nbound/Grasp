@@ -60,11 +60,11 @@ test("delayed feedback hides keys, outcomes, scores and raw identities from stud
   assert.equal(gameView(d, "u").results.length, 1);
   assert.equal(gameView(d, "u").feedback.correct, true);
 });
-test("instant feedback is personal and distributions only appear after locking", () => {
+test("instant feedback is personal and distributions are live only for the host", () => {
   const d = fixture();
   d.session.feedback_mode = "instant";
   assert.equal(gameView(d, "u").feedback.correct, true);
-  assert.equal(gameView(d, "h").distribution, undefined);
+  assert.deepEqual(gameView(d, "h").distribution, [0, 1]);
   d.players.push({
     id: "p2",
     user_id: "u2",
@@ -89,4 +89,22 @@ test("CSV quotes multiline content and neutralizes spreadsheet formula injection
   assert.ok(result.includes('"\' =HYPERLINK(""evil"")"'));
   assert.ok(result.includes('"a,b\n""c"""'));
   assert.ok(result.includes('"\'@SUM(1)"'));
+});
+
+test("host counts every submitted selection live without exposing distributions to students", () => {
+  const d = fixture();
+  d.questions[0].question_type = "multiple_selection";
+  d.questions[0].choices = ["A", "B", "C"];
+  d.answers[0].response = [0, 2];
+  d.answers.push({ player_id: "p2", question_id: "q", response: [1, 2] });
+  const host = gameView(d, "h");
+  assert.equal(host.answerCount, 2);
+  assert.deepEqual(host.distribution, [1, 1, 2]);
+  assert.equal(gameView(d, "u").distribution, undefined);
+  for (const kind of ["matching", "short_answer"]) {
+    d.questions[0].question_type = kind;
+    d.questions[0].matching_pairs = [{ term: "A", match: "B" }];
+    assert.equal(gameView(d, "h").answerCount, 2);
+    assert.equal(gameView(d, "h").distribution, undefined);
+  }
 });

@@ -28,15 +28,9 @@ export function JoinPage() {
 
   return (
     <main>
-      <p className="grasp-eyebrow">A little review. A lot of discovery.</p>
-      <h1>
-        Find your team.
-        <br />
-        Grow what you know.
-      </h1>
+      <h1>Join a Game</h1>
       <p className="grasp-muted">
-        Join your class with a PIN. No account, no countdown, just room to learn
-        together.
+        Join with the 6-digit PIN from your teacher. No account is required.
       </p>
       {mode === 'demo' && (
         <p className="grasp-note">
@@ -84,12 +78,12 @@ export function JoinPage() {
               joining || (mode === 'live' && connection !== 'connected')
             }
           >
-            {joining ? 'Joining…' : 'Join your team →'}
+            {joining ? 'Joining…' : 'Join game'}
           </Button>
         </form>
       </Card>
       <p className="grasp-muted">
-        Questions move at your teacher's pace. Take the time you need.
+        Your teacher controls when questions start and end.
       </p>
     </main>
   )

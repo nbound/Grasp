@@ -44,12 +44,7 @@ export function StudyPage() {
   }
   return (
     <main className={`wide theme-${study?.theme || 'forest'}`}>
-      <p className="grasp-eyebrow">Your Study Space</p>
-      <h1>
-        {teacher
-          ? 'Help Your Students Connect the Dots.'
-          : 'Build Knowledge. Bring the Win.'}
-      </h1>
+      <h1>Study Space</h1>
       {!session.user.is_anonymous && !teacher && (
         <p>
           Have a teacher invitation?{' '}
@@ -127,16 +122,8 @@ export function StudyPage() {
             </div>
           </section>
           <section className="grasp-card stack">
-            <h2>
-              {teacher
-                ? 'Refresh Your Knowledge to Guide Curious Students'
-                : 'Train for Your Next Team Challenge'}
-            </h2>
-            <p>
-              {teacher
-                ? 'Revisit your own answers and explanations to bring fresh ideas to your students’ next lesson.'
-                : 'Review your answers and teacher explanations. Bring stronger knowledge to your next game.'}
-            </p>
+            <h2>Review Answers</h2>
+            <p>Review your answers and explanations.</p>
             {study.mistakes.length === 0 && (
               <p>No saved mistakes to review yet.</p>
             )}

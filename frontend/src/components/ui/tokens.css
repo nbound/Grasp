@@ -1,6 +1,7 @@
 :root {
   color-scheme: dark;
-  --grasp-font-family: 'Young Serif', Georgia, serif;
+  --grasp-font-family: 'DM Sans', sans-serif;
+  --grasp-heading-font-family: 'Young Serif', Georgia, serif;
   --grasp-ink: #edf5e9;
   --grasp-muted: #b2c4b8;
   --grasp-paper: #101d19;
@@ -51,6 +52,7 @@
   flex-wrap: wrap;
 }
 .grasp-brand {
+  font-family: var(--grasp-heading-font-family);
   flex-shrink: 0;
   color: inherit;
   font-size: 1.6rem;
@@ -65,7 +67,12 @@
   overflow-wrap: anywhere;
 }
 .grasp-app h1,
-.grasp-app h2 {
+.grasp-app h2,
+.grasp-app h3,
+.grasp-app h4,
+.grasp-app h5,
+.grasp-app h6 {
+  font-family: var(--grasp-heading-font-family);
   color: var(--grasp-ink);
   font-weight: 700;
 }

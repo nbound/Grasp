@@ -1,3 +1,4 @@
+import { AnswerForm } from './AnswerForm.jsx'
 import { teamIdentity } from '../teams/teamIdentity.js'
 import { KnowledgeShapes } from '../../components/ui/KnowledgeShapes.jsx'
 import { useEffect, useRef, useState } from 'react'
@@ -148,14 +149,14 @@ function Game({ sessionId }) {
     setBusy(true)
     setError('')
     try {
-      await emit(connection.current, `game_${action}`, {
+      const reply = await emit(connection.current, `game_${action}`, {
         sessionId,
         revision: state.revision,
         ...extra,
       })
-      const { state: next } = await emit(connection.current, 'game_sync', {
-        sessionId,
-      })
+      const next =
+        reply.state ??
+        (await emit(connection.current, 'game_sync', { sessionId })).state
       setState((old) => (next.revision >= old.revision ? next : old))
     } catch (e) {
       setError(e.message)
@@ -221,16 +222,7 @@ function Game({ sessionId }) {
             <>
               <div className="lobby-hero">
                 <div>
-                  <p className="grasp-eyebrow">
-                    {state.isHost
-                      ? 'Make Space for Questions. Help Every Student Join In.'
-                      : 'Bring Your Class Knowledge. Take the Lead.'}
-                  </p>
-                  <h1>
-                    {state.isHost
-                      ? 'Help Your Students Find Their Spark.'
-                      : 'You’re In. Play for Your Team.'}
-                  </h1>
+                  <h1>Game Lobby</h1>
                   <p>
                     Join at <strong>{window.location.origin}/join</strong>
                   </p>
@@ -321,7 +313,9 @@ function Game({ sessionId }) {
               />
               {state.phase !== 'results' && state.question && (
                 <>
-                  <h1>{state.question.prompt}</h1>
+                  <h1 className={state.isHost ? 'host-question' : undefined}>
+                    {state.question.prompt}
+                  </h1>
                   {state.deadline && (
                     <Countdown
                       deadline={state.deadline}
@@ -329,21 +323,67 @@ function Game({ sessionId }) {
                     />
                   )}
                   {state.isHost ? (
-                    <section className="grasp-card">
-                      <p role="status">
+                    <section
+                      className="grasp-card host-answer-summary"
+                      aria-label="Live answer counts"
+                    >
+                      <p role="status" aria-live="polite">
                         {state.answerCount} of {state.players.length} answered
                       </p>
-                      <ol>
-                        {state.question.choices.map((choice, i) => (
-                          <li key={i}>
-                            {choice}
-                            {state.distribution
-                              ? ` — ${state.distribution[i]} answers`
-                              : ''}
-                          </li>
-                        ))}
-                      </ol>
+                      {['matching', 'short_answer'].includes(
+                        state.question.type,
+                      ) ? (
+                        <progress
+                          className="host-answer-bar"
+                          aria-label="Students answered"
+                          max={Math.max(1, state.players.length)}
+                          value={state.answerCount || 0}
+                        />
+                      ) : (
+                        <ul className="host-answer-options">
+                          {state.question.choices.map((choice, i) => (
+                            <li key={i}>
+                              <div className="page-heading">
+                                <span>{choice}</span>
+                                <span>
+                                  {state.distribution?.[i] || 0} of{' '}
+                                  {state.players.length}
+                                </span>
+                              </div>
+                              <progress
+                                className="host-answer-bar"
+                                aria-label={`Answers for ${choice}`}
+                                max={Math.max(1, state.players.length)}
+                                value={state.distribution?.[i] || 0}
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </section>
+                  ) : [
+                      'short_answer',
+                      'matching',
+                      'multiple_selection',
+                    ].includes(state.question.type) ? (
+                    <AnswerForm
+                      key={state.question.id}
+                      question={state.question}
+                      disabled={
+                        disabled ||
+                        state.submitted ||
+                        state.phase !== 'question'
+                      }
+                      submitted={state.submitted}
+                      response={state.response}
+                      onSubmit={(answer) =>
+                        command('answer', {
+                          questionId: state.question.id,
+                          answer,
+                          requestId: crypto.randomUUID(),
+                        })
+                      }
+                    />
                   ) : (
                     <div className="answer-grid">
                       {state.question.choices.map((choice, i) => (
@@ -379,20 +419,29 @@ function Game({ sessionId }) {
                       .
                     </p>
                   )}
+                  {state.reviewStatus === 'pending' && (
+                    <p role="status">Your answer is awaiting teacher review.</p>
+                  )}
+                  {state.reviewStatus === 'approved' && (
+                    <p role="status">Your teacher approved this answer.</p>
+                  )}
                   {state.feedback && (
                     <section className="grasp-card feedback" role="status">
                       <h2>
                         {state.isHost
                           ? 'Answer Revealed'
                           : state.feedback.correct
-                            ? '✓ Correct! Points for Your Team.'
-                            : state.submitted
-                              ? '↗ Learn It. Win the Next One.'
-                              : '— No Answer Submitted.'}
+                            ? '✓ Correct'
+                            : state.feedback.points > 0
+                              ? 'Partial Credit'
+                              : state.submitted
+                                ? 'Incorrect'
+                                : '— No Answer Submitted.'}
                       </h2>
                       <p>
                         <strong>
-                          {state.question.choices[state.feedback.correctIndex]}
+                          {state.feedback.correctAnswer ??
+                            state.question.choices[state.feedback.correctIndex]}
                         </strong>
                       </p>
                       <p>{state.feedback.explanation}</p>
@@ -406,16 +455,7 @@ function Game({ sessionId }) {
               )}
               {state.phase === 'results' && (
                 <>
-                  <h1>
-                    {state.isHost
-                      ? 'Look What Your Students Figured Out.'
-                      : 'Knowledge Played. Points Earned.'}
-                  </h1>
-                  <p>
-                    {state.isHost
-                      ? 'Use these answers to spot what clicked, find who needs a hand, and plan your students’ next aha! moment.'
-                      : 'The final scores are in. Review the answers, sharpen your knowledge, and come back stronger.'}
-                  </p>
+                  <h1>Game Results</h1>
                   <button onClick={download}>
                     Download {state.isHost ? 'Class' : 'My'} CSV
                   </button>
@@ -469,6 +509,35 @@ function Game({ sessionId }) {
                 </>
               )}
             </>
+          )}
+          {state.isHost && state.reviewQueue?.length > 0 && (
+            <section
+              className="grasp-card stack"
+              aria-label="Short answer review"
+            >
+              <h2>Review Short Answers</h2>
+              <p>
+                These answers did not match an acceptable keyword. Approve a
+                response to award the question’s points.
+              </p>
+              {state.reviewQueue.map((answer) => (
+                <article key={answer.id}>
+                  <h3>{answer.prompt}</h3>
+                  <p>
+                    {answer.nickname}: {answer.response}
+                  </p>
+                  <p>
+                    Acceptable answers: {answer.acceptableAnswers.join(' / ')}
+                  </p>
+                  <button
+                    disabled={disabled}
+                    onClick={() => command('approve', { answerId: answer.id })}
+                  >
+                    Approve Answer for {answer.nickname}
+                  </button>
+                </article>
+              ))}
+            </section>
           )}
           {state.isHost && state.phase !== 'results' && (
             <div className="actions sticky-save">
