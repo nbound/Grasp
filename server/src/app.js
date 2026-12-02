@@ -209,28 +209,55 @@ export function createApp({ config, repository }) {
       await move(membership);
       return { state };
     });
-    for (const action of ["start", "reveal", "next", "end", "answer"]) {
+    for (const action of [
+      "start",
+      "reveal",
+      "next",
+      "end",
+      "answer",
+      "approve",
+    ]) {
       handle(`game_${action}`, async (payload, user) => {
         const sessionId = validateSessionId(payload?.sessionId);
         if (action === "answer") {
           validateSessionId(payload?.questionId);
           validateSessionId(payload?.requestId);
+          const response = payload.answer ?? payload.choice;
           if (
-            !Number.isInteger(payload.choice) ||
-            payload.choice < 0 ||
-            payload.choice > 5
+            !(Number.isInteger(response) && response >= 0 && response <= 5) &&
+            !(
+              typeof response === "string" &&
+              response.trim().length > 0 &&
+              response.length <= 2000
+            ) &&
+            !(
+              Array.isArray(response) &&
+              response.length >= 1 &&
+              response.length <= 6 &&
+              response.every(
+                (v) =>
+                  (Number.isInteger(v) && v >= 0 && v <= 5) ||
+                  (typeof v === "string" && v.length <= 1000),
+              )
+            )
           )
             throw new PublicError("INVALID_INPUT");
         } else if (!Number.isInteger(payload?.revision))
           throw new PublicError("INVALID_INPUT");
+        if (action === "approve") validateSessionId(payload?.answerId);
         const result = await repository.command(
           user,
           sessionId,
           action,
           payload,
         );
+        const state = await repository.state(
+          user,
+          sessionId,
+          new Set([...manager.memberships.values()].map((m) => m.playerId)),
+        );
         void broadcast(sessionId);
-        return result;
+        return { ...result, state };
       });
     }
     handle("player_left", async () => {

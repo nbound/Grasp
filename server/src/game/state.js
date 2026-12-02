@@ -1,3 +1,26 @@
+export function answerText(q, response) {
+  if (response == null) return "";
+  if (q.question_type === "short_answer") return String(response);
+  if (q.question_type === "matching")
+    return q.matching_pairs
+      .map((pair, i) => `${pair.term}: ${response[i] ?? ""}`)
+      .join("; ");
+  return Array.isArray(response)
+    ? response.map((i) => q.choices[i]).join("; ")
+    : q.choices[response];
+}
+export function correctResponse(q) {
+  if (q.question_type === "short_answer")
+    return q.acceptable_answers.join(" / ");
+  if (q.question_type === "matching")
+    return q.matching_pairs.map((p) => `${p.term}: ${p.match}`).join("; ");
+  return answerText(
+    q,
+    q.question_type === "multiple_selection"
+      ? q.correct_indices
+      : q.correct_index,
+  );
+}
 import { PublicError } from "../errors.js";
 
 export function gameView(data, userId, presence = new Set()) {
@@ -75,16 +98,40 @@ export function gameView(data, userId, presence = new Set()) {
         ? {
             id: question.id,
             prompt: question.prompt,
-            choices: question.choices,
+            type: question.question_type || "multiple_choice",
+            choices:
+              question.question_type === "matching"
+                ? question.matching_pairs.map((p) => p.term)
+                : question.choices,
+            matchingOptions:
+              question.question_type === "matching"
+                ? question.matching_pairs.map((p) => p.match).sort()
+                : undefined,
             points: question.points,
           }
         : null,
     submitted: !!own,
     selectedIndex: own?.selected_index,
+    response: own?.response ?? own?.selected_index,
+    reviewStatus: feedback ? own?.review_status : undefined,
+    reviewQueue: host
+      ? answers
+          .filter((a) => a.review_status === "pending")
+          .map((a) => ({
+            id: a.id,
+            questionId: a.question_id,
+            prompt: questions.find((q) => q.id === a.question_id)?.prompt,
+            nickname: players.find((p) => p.id === a.player_id)?.nickname,
+            response: a.response,
+            acceptableAnswers: questions.find((q) => q.id === a.question_id)
+              ?.acceptable_answers,
+          }))
+      : undefined,
     feedback:
       feedback && question
         ? {
             correctIndex: question.correct_index,
+            correctAnswer: correctResponse(question),
             explanation: question.explanation,
             correct: own?.is_correct ?? false,
             points: own?.points_awarded ?? 0,
@@ -93,10 +140,18 @@ export function gameView(data, userId, presence = new Set()) {
         : null,
     answerCount: host ? currentAnswers.length : undefined,
     distribution:
-      host && s.phase !== "question" && question
+      host &&
+      question &&
+      ["multiple_choice", "true_false", "multiple_selection"].includes(
+        question.question_type || "multiple_choice",
+      )
         ? question.choices.map(
             (_, i) =>
-              currentAnswers.filter((a) => a.selected_index === i).length,
+              currentAnswers.filter((a) =>
+                question.question_type === "multiple_selection"
+                  ? a.response?.includes(i)
+                  : (a.response ?? a.selected_index) === i,
+              ).length,
           )
         : undefined,
     leaderboard: ranked(leaderboard),
@@ -120,8 +175,8 @@ export function resultRows({ players, questions, answers }, playerId = null) {
           team: p.team_number,
           questionId: q.id,
           question: q.prompt,
-          answer: a ? q.choices[a.selected_index] : "",
-          correctAnswer: q.choices[q.correct_index],
+          answer: a ? answerText(q, a.response ?? a.selected_index) : "",
+          correctAnswer: correctResponse(q),
           explanation: q.explanation,
           correct: a?.is_correct ?? false,
           attempts: a?.attempts ?? 0,

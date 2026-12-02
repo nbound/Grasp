@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useBlocker, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../../app/AuthContext.js'
+import { QuestionFields } from './QuestionFields.jsx'
 import { emptyQuestion, validateQuiz } from './model.js'
 
 export function QuizEditor() {
@@ -251,37 +252,11 @@ function Editor({ id }) {
                   }
                 />
               </label>
-              <fieldset className="stack">
-                <legend>Choices · Select the Correct Answer</legend>
-                {q.choices.map((choice, c) => (
-                  <div className="choice-editor" key={c}>
-                    <input
-                      type="radio"
-                      name={`correct-${index}`}
-                      aria-label={`Choice ${c + 1} is correct for question ${index + 1}`}
-                      checked={q.correct_index === c}
-                      onChange={() =>
-                        updateQuestion(index, { correct_index: c })
-                      }
-                    />
-                    <label>
-                      Choice {c + 1}
-                      <input
-                        required
-                        maxLength={1000}
-                        value={choice}
-                        onChange={(e) =>
-                          updateQuestion(index, {
-                            choices: q.choices.map((v, i) =>
-                              i === c ? e.target.value : v,
-                            ),
-                          })
-                        }
-                      />
-                    </label>
-                  </div>
-                ))}
-              </fieldset>
+              <QuestionFields
+                question={q}
+                index={index}
+                onChange={(patch) => updateQuestion(index, patch)}
+              />
               <label>
                 Explanation
                 <textarea
