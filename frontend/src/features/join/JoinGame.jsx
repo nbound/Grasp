@@ -51,16 +51,7 @@ export function JoinGame() {
   return (
     <main className="wide join-layout">
       <section className="join-intro">
-        <p className="grasp-eyebrow">One Team. Every Answer Counts.</p>
-        <h1>
-          Team Up.
-          <br />
-          Know More. Win Together.
-        </h1>
-        <p className="grasp-muted">
-          Bring what you know from class. Answer questions, earn points, and
-          help your team take the lead.
-        </p>
+        <h1>Join a Game</h1>
         <KnowledgeShapes />
       </section>
       <div className="join-panel">
@@ -96,7 +87,7 @@ export function JoinGame() {
             </p>
           )}
           <button className="grasp-button" disabled={busy}>
-            {busy ? 'Joining…' : 'Join Your Team →'}
+            {busy ? 'Joining…' : 'Join Game'}
           </button>
         </form>
         <nav className="actions">
@@ -105,7 +96,7 @@ export function JoinGame() {
           {last && <Link to={`/play/${last}`}>Resume Last Game</Link>}
         </nav>
         <p className="grasp-note">
-          Think it through. Correct answers win points; speed never does.
+          Correct answers win points; speed never does.
         </p>
       </div>
     </main>

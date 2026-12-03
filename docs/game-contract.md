@@ -67,3 +67,51 @@ responses use `Cache-Control: no-store`. Validation failures use a JSON `error.c
 AI drafting, slide extraction, tutoring and generated-practice routes have been removed.
 Historical practice records remain in the database and continue to count toward own
 study totals; the application cannot create or answer new practice sets.
+
+## Additional question types
+
+Apply `20261202000000_question_types.sql` and
+`20261203000000_question_credit_options.sql` before deploying the updated frontend
+and server. Existing questions default to `multiple_choice`.
+
+`save_quiz` accepts `question_type` on each question:
+
+- `multiple_choice`: 2–6 `choices` (default 4) and `correct_index`.
+- `true_false`: `choices: ["True", "False"]`, with `correct_index` 0 or 1.
+- `multiple_selection`: 2–6 `choices` (default 4) and nonempty, unique
+  `correct_indices`. With `partial_credit: false` (default), students must select
+  the exact correct set. When enabled, points are rounded down from
+  `points × max(0, correct selections − incorrect selections) / total correct options`.
+- `matching`: 1–4 `matching_pairs`, each with a unique `term` and `match`.
+  Every pairing must be correct for points by default. With `partial_credit: true`,
+  points are rounded down from `points × correct pairs / total pairs`. Student snapshots contain the terms
+  and a separately sorted `matchingOptions` list, never the answer mapping.
+- `short_answer`: 1–50 `acceptable_answers` keywords or phrases. Any one entry
+  matches when its complete normalized words appear together in the response.
+  Case, punctuation, and repeated whitespace are ignored. For example, `solar
+  energy` matches `It uses SOLAR, ENERGY!`, but `cat` does not match `category`.
+  Matching is keyword based, not semantic or negation aware.
+
+For new types, `game_answer` takes `answer`: an integer for true/false, an array
+of choice indices for multiple selection, an array of match strings in term
+order for matching, or text (up to 2000 characters) for short answer. Legacy
+`choice` remains supported. Command acknowledgements also include an updated,
+audience-filtered `state` so clients do not need a second sync request. Answer identity and the first submission remain
+immutable across reconnects.
+
+Unmatched short answers receive `review_status: pending`. Only the session host
+receives `reviewQueue`, including responses from earlier questions. The host can
+send `game_approve` with `sessionId`, current `revision`, and `answerId` during
+the quiz or on results before expiry. Approval atomically updates the stored
+answer, player score, and streak; retries cannot award points twice. Unapproved
+answers keep zero points. Student correctness, review status, and totals follow
+the quiz's configured feedback timing. Results, exports, and study history use
+the approved answer state.
+
+Host snapshots include live `answerCount` for the current question. For choice
+questions, `distribution[i]` counts submitted answers containing option `i`,
+including every selection in a multiple-selection response. These counts are
+host-only and available before reveal, without changing student feedback timing.
+The host displays per-option count bars against total joined students. Matching
+and short-answer questions display only a total-response progress bar in the
+answer summary; the separate short-answer review queue remains available.

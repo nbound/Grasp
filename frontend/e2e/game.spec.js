@@ -36,7 +36,7 @@ test('signup stays a student until invited; teacher quiz isolation is visible in
   await expect(
     page.getByRole('heading', { name: 'Your Quizzes' }),
   ).toBeVisible()
-  await expect(page.getByText('Your First Quiz Starts Here')).toBeVisible()
+  await expect(page.getByText('No Quizzes Yet')).toBeVisible()
   await capture(page, 'teacher-dashboard-empty')
   await page.goto('/teacher/quizzes/30000000-0000-0000-0000-000000000001')
   await expect(page.getByRole('alert')).toContainText(
@@ -111,9 +111,7 @@ test('teacher creates a quiz, three independent students play, refresh, and expo
     .getByRole('article')
     .filter({ has: page.getByRole('heading', { name: 'Browser journey' }) })
   await card.getByRole('button', { name: 'Host', exact: true }).click()
-  await expect(
-    page.getByRole('heading', { name: 'Help Your Students Find Their Spark.' }),
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Game Lobby' })).toBeVisible()
   await expect(
     page.getByRole('heading', { name: 'Foxes', exact: true }),
   ).toBeVisible()
@@ -136,10 +134,10 @@ test('teacher creates a quiz, three independent students play, refresh, and expo
       if (i === 0) await capture(student, 'join-mobile')
       await student.getByLabel('Game PIN').fill(pin)
       await student.getByLabel('Your Nickname').fill(`Learner ${i + 1}`)
-      await student.getByRole('button', { name: 'Join Your Team →' }).click()
+      await student.getByRole('button', { name: 'Join Game' }).click()
       await expect(
         student.getByRole('heading', {
-          name: 'You’re In. Play for Your Team.',
+          name: 'Game Lobby',
         }),
       ).toBeVisible()
     }
@@ -206,7 +204,7 @@ test('teacher creates a quiz, three independent students play, refresh, and expo
     await page.getByRole('button', { name: 'Lock Answers & Reveal' }).click()
     await expect(
       students[0].page.getByRole('heading', {
-        name: '✓ Correct! Points for Your Team.',
+        name: '✓ Correct',
       }),
     ).toBeVisible()
     expect(
@@ -214,7 +212,7 @@ test('teacher creates a quiz, three independent students play, refresh, and expo
     ).toEqual([])
     await expect(
       students[1].page.getByRole('heading', {
-        name: '↗ Learn It. Win the Next One.',
+        name: 'Incorrect',
       }),
     ).toBeVisible()
     await students[0].page.screenshot({
@@ -230,7 +228,7 @@ test('teacher creates a quiz, three independent students play, refresh, and expo
     await page.getByRole('button', { name: 'Finish Game', exact: true }).click()
     await expect(
       students[0].page.getByRole('heading', {
-        name: 'Knowledge Played. Points Earned.',
+        name: 'Game Results',
       }),
     ).toBeVisible()
     await capture(students[0].page, 'student-results')

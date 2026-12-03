@@ -1,3 +1,4 @@
+import { answerText, correctResponse } from "./game/state.js";
 import { PublicError } from "./errors.js";
 import { unwrap } from "./game/repository.js";
 
@@ -32,7 +33,7 @@ export function studyRepository(admin) {
         admin
           .from("answers")
           .select(
-            "created_at,is_correct,question_id,selected_index,questions(prompt,choices,correct_index,explanation),players!inner(user_id),game_sessions!inner(status)",
+            "created_at,is_correct,question_id,selected_index,response,questions(prompt,choices,correct_index,question_type,correct_indices,matching_pairs,acceptable_answers,explanation),players!inner(user_id),game_sessions!inner(status)",
           )
           .eq("players.user_id", user.id)
           .eq("game_sessions.status", "finished")
@@ -87,8 +88,8 @@ export function studyRepository(admin) {
           .map((a) => ({
             questionId: a.question_id,
             prompt: a.questions.prompt,
-            answer: a.questions.choices[a.selected_index],
-            correctAnswer: a.questions.choices[a.questions.correct_index],
+            answer: answerText(a.questions, a.response ?? a.selected_index),
+            correctAnswer: correctResponse(a.questions),
             explanation: a.questions.explanation,
           })),
       };
