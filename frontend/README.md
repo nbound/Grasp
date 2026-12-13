@@ -1,9 +1,8 @@
 # Grasp frontend
 
 React 19, Vite, Tailwind 4, React Router, Supabase Auth and Socket.IO.
-Use `feat/game-creation` for this implementation. See the root
-[deployment guide](../docs/deployment.md) for setup, teacher invitations, Auth,
-multi-device testing and release configuration.
+See [local setup](../docs/local-setup.md) for environment variables and
+multi-device testing, and [deployment](../docs/deployment.md) for release configuration.
 
 ```sh
 npm ci
@@ -48,7 +47,7 @@ duplicate them from the dashboard to edit.
 The Playwright suite runs disposable test services from `server/tests/`, uses real
 database migrations, and exercises teacher enrollment, isolation, quiz creation,
 three independent mobile-sized student contexts, refresh, results and export.
-Auth/Data API transport is a fixture; see the release guide for real Supabase
+Auth/Data API transport is a fixture; see the [verification guide](../docs/testing.md) for real Supabase
 verification. Axe checks the dashboard and mobile feedback screen. Physical devices
 and screen readers still need manual release testing.
 

@@ -1,117 +1,52 @@
-# Gameplay protocol v1
-
-All sockets authenticate with `auth: { accessToken }`. The server verifies the token
-using Supabase Auth for the handshake, every operation, and idle revalidation.
-Never send a user ID, player ID, score, correctness, team assignment or response time
-as authority. Existing lobby events are documented in `student-socket-contract.md`.
-
-Every request below requires an acknowledgement. Success is `{ ok: true, data }`;
-failure is `{ ok: false, error: { code } }`. Do not buffer operations while offline.
-On reconnect or uncertain delivery, request `game_sync` before retrying.
-
-| Event         | Request                                                               | Success data                                                      |
-| ------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `host_create` | `quizId`, optional `maxPlayers`, `teamCount`, stable UUID `requestId` | `sessionId`, `lobby` (or recovered `state`)                       |
-| `game_sync`   | `sessionId`                                                           | `state`; also subscribes the verified host/player to that session |
-| `game_start`  | `sessionId`, current `revision`                                       | `{}`                                                              |
-| `game_reveal` | `sessionId`, current `revision`                                       | `{}`                                                              |
-| `game_next`   | `sessionId`, current `revision`                                       | `{}`                                                              |
-| `game_end`    | `sessionId`, current `revision`                                       | `{}`                                                              |
-| `game_answer` | `sessionId`, `questionId`, zero-based `choice`, UUID `requestId`      | `accepted: true`, `duplicate: boolean`                            |
-
-`game_update` pushes the complete audience-filtered state. It includes protocol
-`version: 1`, session ID, revision, phase, roster/presence, own player/team IDs,
-current public question, own submission status, deadline/server clock, and only
-the currently releasable feedback, scoreboard and result rows. Clients discard
-older revisions. Equal revisions may carry updated connection presence.
-
-Phases: `lobby -> question -> feedback -> question ... -> results`. The feedback
-transition locks answers atomically. A timer closes the question at the database
-deadline even if the interval scheduler was interrupted; sync recovers overdue state.
-Ending early includes unanswered questions in reports with zero attempts/points.
-
-Host operations use revision checks to prevent repeated transitions. A stale request
-returns `STALE_VERSION`; sync and review before retrying. Answer identity is the
-durable `(player_id, question_id)` uniqueness constraint. A same-choice retry succeeds
-without rescoring even after the phase advances; a different choice returns
-`ALREADY_ANSWERED`. Accepted answers commit before acknowledgements. Attempt count is
-one; missing answers are zero. Client-supplied time and score fields are ignored.
-
-Correct answers award the question's fixed points. Wrong/missing answers award zero.
-Consecutive correct answers create a visual streak; a wrong or missed question resets
-it. Team totals are sums of member points. Duel requires exactly two players; free for
-all ranks individuals. Ties share rank. No speed/streak/cosmetic multiplier exists.
-
-Instant feedback discloses only the submitting player's outcome while the question
-is open. After-question feedback is released at lock. End-of-game feedback keeps keys,
-outcomes and scoreboards hidden until results. Raw player scores and answers are not
-available to students through PostgREST. Teachers may read their own answer keys.
-
-Errors include `UNAUTHORIZED`, `FORBIDDEN`, `INVALID_INPUT`, `BAD_PIN`,
-`DUPLICATE_NICKNAME`, `SESSION_FULL`, `SESSION_CLOSED`, `SERVER_BUSY`, `RATE_LIMITED`,
-`STALE_VERSION`, `INVALID_PHASE`, `EMPTY_QUIZ`, `NEED_PLAYERS`, `WRONG_QUESTION`,
-`ANSWER_CLOSED`, `ALREADY_ANSWERED`, `NOT_FOUND`, and `SERVER_ERROR`.
-Database/provider details and credentials are never returned in socket errors.
+# Server and socket API
 
 ## HTTP
 
-All `/api/*` endpoints require a Bearer access token. Exact frontend origins only;
-responses use `Cache-Control: no-store`. Validation failures use a JSON `error.code`.
+Send `Authorization: Bearer <accessToken>` on `/api/*` requests. The server checks supplied browser origins against `CLIENT_ORIGINS`, marks API responses `Cache-Control: no-store` and returns errors as `{ "error": { "code": "..." } }`.
 
-- `POST /api/teacher/enroll { code }`: confirmed permanent account + administrator invitation.
-- `GET /api/history?role=teacher`: owned sessions, up to 100. Omit role for own player history.
-- `GET /api/sessions/:id/results.csv`: finished session, host gets class rows; player gets only own rows.
-- `GET /api/study`: own completed-game mistakes, recent accuracy, persistent study-day rewards.
-- `POST /api/study/cosmetics { theme, avatar }`: select only earned inventory.
+| Method and path | Input and result |
+| --- | --- |
+| `GET /health` | Public liveness endpoint. Returns `{ "status": "ok" }`. |
+| `POST /api/teacher/enroll` | `{ code }` with the teacher invitation. Requires a confirmed permanent account and returns `{ role: "teacher" }`. |
+| `GET /api/history` | Returns up to 100 personal player records. Pass `?role=teacher` to list sessions owned by the authorized teacher. |
+| `GET /api/sessions/:id/results.csv` | Downloads completed results for a session UUID. The host receives class rows and a player receives their own rows. |
+| `GET /api/study` | Returns personal answer totals, recent mistakes, study streaks, equipped cosmetics and unlocked inventory. |
+| `POST /api/study/cosmetics` | `{ theme, avatar }` selects from the user's unlocked inventory and returns `{}`. |
 
-AI drafting, slide extraction, tutoring and generated-practice routes have been removed.
-Historical practice records remain in the database and continue to count toward own
-study totals; the application cannot create or answer new practice sets.
+## Socket authentication and replies
 
-## Additional question types
+Set `auth: { accessToken }` on the Socket.IO client using the current Supabase user token. The server verifies it at connect, before each operation and every minute while idle. On token refresh, reconnect with the updated token.
 
-Apply `20261202000000_question_types.sql` and
-`20261203000000_question_credit_options.sql` before deploying the updated frontend
-and server. Existing questions default to `multiple_choice`.
+Send an acknowledgement callback with each event except `player_left`, where it is optional. Replies use `{ ok: true, data }` or `{ ok: false, error: { code } }`. Quiz, session, question, answer and request IDs are UUID strings. PINs are six-digit strings so they can retain leading zeros.
 
-`save_quiz` accepts `question_type` on each question:
+## Lobby events
 
-- `multiple_choice`: 2–6 `choices` (default 4) and `correct_index`.
-- `true_false`: `choices: ["True", "False"]`, with `correct_index` 0 or 1.
-- `multiple_selection`: 2–6 `choices` (default 4) and nonempty, unique
-  `correct_indices`. With `partial_credit: false` (default), students must select
-  the exact correct set. When enabled, points are rounded down from
-  `points × max(0, correct selections − incorrect selections) / total correct options`.
-- `matching`: 1–4 `matching_pairs`, each with a unique `term` and `match`.
-  Every pairing must be correct for points by default. With `partial_credit: true`,
-  points are rounded down from `points × correct pairs / total pairs`. Student snapshots contain the terms
-  and a separately sorted `matchingOptions` list, never the answer mapping.
-- `short_answer`: 1–50 `acceptable_answers` keywords or phrases. Any one entry
-  matches when its complete normalized words appear together in the response.
-  Case, punctuation, and repeated whitespace are ignored. For example, `solar
-  energy` matches `It uses SOLAR, ENERGY!`, but `cat` does not match `category`.
-  Matching is keyword based, not semantic or negation aware.
+| Client event | Payload | Success data |
+| --- | --- | --- |
+| `host_create` | `{ quizId, maxPlayers?, teamCount?, requestId? }` | `{ sessionId, lobby }`, or `{ sessionId, state }` when the recovered session is beyond the lobby |
+| `host_join` | `{ sessionId }` | `{ lobby }` for the session's host while the lobby is open |
+| `player_join` | `{ pin, nickname }` | `{ playerId, lobby }` for the verified identity |
+| `player_left` | `{}` | `{}`, with the socket detached from the room |
 
-For new types, `game_answer` takes `answer`: an integer for true/false, an array
-of choice indices for multiple selection, an array of match strings in term
-order for matching, or text (up to 2000 characters) for short answer. Legacy
-`choice` remains supported. Command acknowledgements also include an updated,
-audience-filtered `state` so clients do not need a second sync request. Answer identity and the first submission remain
-immutable across reconnects.
+Capacity defaults to 40 (range 1–200) and team count defaults to 2 (range 2–8). Duel overrides both to 2. Nicknames are trimmed, allow 2–24 Unicode code points without control characters, and are unique case-insensitively per session.
 
-Unmatched short answers receive `review_status: pending`. Only the session host
-receives `reviewQueue`, including responses from earlier questions. The host can
-send `game_approve` with `sessionId`, current `revision`, and `answerId` during
-the quiz or on results before expiry. Approval atomically updates the stored
-answer, player score, and streak; retries cannot award points twice. Unapproved
-answers keep zero points. Student correctness, review status, and totals follow
-the quiz's configured feedback timing. Results, exports, and study history use
-the approved answer state.
+`lobby_update` broadcasts a snapshot to room members. It includes `sessionId`, `pin`, `status`, `teams` (`id` and `name`) and the connected `players` (`id`, `nickname` and `teamId`). Team IDs are stringified team numbers scoped to the session. Leaving removes presence for the socket. Player records retain their team, nickname and capacity reservation.
 
-Host snapshots include live `answerCount` for the current question. For choice
-questions, `distribution[i]` counts submitted answers containing option `i`,
-including every selection in a multiple-selection response. These counts are
-host-only and available before reveal, without changing student feedback timing.
-The host displays per-option count bars against total joined students. Matching
-and short-answer questions display only a total-response progress bar in the
-answer summary; the separate short-answer review queue remains available.
+Reuse the same `requestId` if a host-create acknowledgement is lost. The server uses it to recover the session across connections.
+
+## Gameplay events
+
+| Client event | Payload | Success data |
+| --- | --- | --- |
+| `game_sync` | `{ sessionId }` | `{ state }` and a subscription for the verified host or player |
+| `game_start`, `game_reveal`, `game_next`, `game_end` | `{ sessionId, revision }` | `{ state }` for the host |
+| `game_answer` | `{ sessionId, questionId, requestId, answer }` | `{ accepted: true, duplicate, state }` for the player |
+| `game_approve` | `{ sessionId, revision, answerId }` | `{ state }` for the host after short-answer approval |
+
+For multiple choice and true/false, `answer` is a zero-based index. Multiple selection uses an array of unique indices. Matching uses an array of selected match strings in term order. Short answer uses text up to 2,000 characters. The legacy `choice` field is accepted for single-choice submissions.
+
+`game_update` sends a complete audience-filtered state with `version: 1`, session and player/team identifiers, revision, phase, question, presence, deadline, server clock and submission status. Feedback, scoreboards and result rows appear according to audience and phase. The host alone receives the current answer count, choice distributions and pending short-answer queue. Clients discard older revisions and can accept presence changes at the same revision.
+
+Play moves from `lobby` to `question`, then `feedback`, repeating until `results`. A reveal or deadline closes submissions. After a disconnect or uncertain delivery, call `game_sync` before retrying. A stale host revision yields `STALE_VERSION`. Retrying the same stored response succeeds with `duplicate: true`. Attempting to replace it yields `ALREADY_ANSWERED`. The first accepted submission and its score commit before acknowledgement.
+
+See [app.js](../server/src/app.js) for event handlers and [state.js](../server/src/game/state.js) for the full snapshot and CSV fields.
