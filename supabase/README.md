@@ -2,8 +2,8 @@
 
 Use Node 22.12 or newer (CI uses Node 24) and npm. Run the commands below from
 the repository root, including in Windows PowerShell or a macOS/Linux terminal.
-For frontend/backend configuration and release steps, see the
-[deployment guide](../docs/deployment.md).
+For frontend/backend configuration and release steps, see
+[local setup](../docs/operations/local-setup.md) and [deployment](../docs/operations/deployment.md).
 
 ## Local verification
 
@@ -81,19 +81,17 @@ teacher record provisions a teacher profile. Guest-to-account conversion stays
 a student. Server enrollment requires a confirmed email and private invitation.
 User metadata never grants authorization.
 
-For browser testing, follow the [teacher enrollment setup](../docs/deployment.md#local-setup):
+For browser testing, follow [teacher enrollment](../docs/product/accounts.md#teacher-enrollment):
 configure `TEACHER_SIGNUP_CODE` on the server, sign up, confirm the email, then
 use Teacher enrollment with that invitation. The local integration test assigns
 its temporary teachers through the admin API and does not exercise this UI flow.
 
 ## Migrations and schema snapshot
 
-The initial migration is `migrations/20261029000000_initial_schema.sql`; the game
-creation upgrade is `migrations/20261106000000_game_creation.sql`. Apply migrations
-in order, including the upgrade. The initial migration is transactional and
-intentionally fails if application tables already exist; it does not drop or
-overwrite existing data. See the [deployment guide](../docs/deployment.md#local-setup)
-for applying migrations to local and hosted databases.
+Apply the full [migration chain](../docs/engineering/architecture.md#migrations) in timestamp
+order. The initial migration expects an empty application schema. See
+[local setup](../docs/operations/local-setup.md#start-supabase) and
+[hosted migrations](../docs/operations/deployment.md#supabase).
 
 `schema.sql` concatenates all ordered migrations for reference; never reapply the
 snapshot to existing tables. Future schema changes should be new migrations.
@@ -187,7 +185,7 @@ The server filters `game_data` into audience-specific snapshots, releasing stude
 feedback according to the configured feedback mode. The secret key bypasses RLS;
 constraints do not replace server authorization. Keep that key server-only and
 answer keys out of student question payloads. See the
-[gameplay protocol](../docs/game-contract.md) and [backend README](../server/README.md).
+[gameplay protocol](../docs/engineering/game-contract.md) and [backend README](../server/README.md).
 
 Before hosted rollout:
 

@@ -2,8 +2,8 @@
 
 Express/Socket.IO with authenticated hosting, guest joins, durable gameplay,
 atomic scoring, restart recovery, results/CSV, study history and cosmetics.
-See [current setup and release steps](../docs/deployment.md) and the
-[gameplay protocol](../docs/game-contract.md). The lobby contract remains supported.
+See [local setup](../docs/operations/local-setup.md), [deployment](../docs/operations/deployment.md)
+and the [server and socket API](../docs/engineering/game-contract.md).
 
 ## Local setup
 
@@ -36,7 +36,7 @@ existing teacher session is reused, never replaced by a guest.
 
 ## Security and lifecycle
 
-- See the [implemented socket contract](../docs/student-socket-contract.md).
+- See the [lobby events](../docs/engineering/game-contract.md#lobby-events).
   `host_create` checks permanent-user status and quiz ownership, then inserts
   through the user's RLS client. Cryptographically random six-digit PINs use
   database uniqueness and bounded collision retries.
@@ -73,8 +73,8 @@ read-only. It verifies required lobby columns and the anonymous Auth setting,
 without creating users or fetching application rows. It does not prove RLS/RPC
 behavior. It exits unsuccessfully when prerequisites are missing.
 
-For a new hosted Supabase project, apply the repository's initial migration
-once to its empty application schema and enable anonymous sign-ins in Supabase
+For a new hosted Supabase project, apply the full migration chain
+to its empty application schema and enable anonymous sign-ins in Supabase
 Auth. Update both local environment files to use that project's URL and public
 key, and update the server-only secret key. Restart the frontend and backend,
 then run this check and the full integration flow. The readiness check reports
@@ -86,7 +86,7 @@ ownership, room isolation, retries, presence, rate limits, PIN collisions, and
 Supabase SDK user-token versus service-key requests. They never load app env files.
 
 To verify your new **hosted** project with the running local backend, follow
-the [hosted smoke-test guide](../docs/hosted-smoke-test.md). Its explicit
+the [hosted smoke-test guide](../docs/operations/testing.md#hosted-supabase-lobby-smoke-test). Its explicit
 `npm run smoke:hosted -- --project-ref YOUR_NEW_PROJECT_REF` command creates
 temporary test fixtures and checks hosting plus three student joins. Add
 `--hold` to keep its lobby open for student browser testing. This opt-in runner
@@ -114,7 +114,7 @@ frontend origin (e.g. `http://192.168.1.20:5173`) to `CLIENT_ORIGINS`. Restart b
 processes. The phone must also reach Supabase; localhost on a phone is the phone.
 Allow local firewall access as appropriate for your network.
 
-For Render: root `server`, build `npm ci`, start `npm start`, health `/health`,
+For Render: root `server`, build `npm ci --omit=dev`, start `npm start`, health `/health`,
 `NODE_ENV=production`, and the required Supabase variables. Set `CLIENT_ORIGINS`
 to exact HTTPS frontend origins, comma-separated. Render supplies `PORT`; the
 server binds `0.0.0.0`. Use one instance initially. For Vercel: root `frontend`,
