@@ -21,7 +21,7 @@ npm --prefix server run test:local
 npm --prefix server run test:accounts
 ```
 
-These check real Auth and Data API behavior, concurrent joins, hosting and restoring identity, email confirmation, recovery and guest-to-email linking. The account suite reads emails from local Mailpit. See the [database test notes](../supabase/README.md#local-verification).
+These check real Auth and Data API behavior, concurrent joins, hosting and restoring identity, email confirmation, recovery and guest-to-email linking. The account suite reads emails from local Mailpit. See the [database test notes](../../supabase/README.md#local-verification).
 
 ## Hosted Supabase lobby smoke test
 

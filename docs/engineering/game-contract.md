@@ -49,4 +49,4 @@ For multiple choice and true/false, `answer` is a zero-based index. Multiple sel
 
 Play moves from `lobby` to `question`, then `feedback`, repeating until `results`. A reveal or deadline closes submissions. After a disconnect or uncertain delivery, call `game_sync` before retrying. A stale host revision yields `STALE_VERSION`. Retrying the same stored response succeeds with `duplicate: true`. Attempting to replace it yields `ALREADY_ANSWERED`. The first accepted submission and its score commit before acknowledgement.
 
-See [app.js](../server/src/app.js) for event handlers and [state.js](../server/src/game/state.js) for the full snapshot and CSV fields.
+See [app.js](../../server/src/app.js) for event handlers and [state.js](../../server/src/game/state.js) for the full snapshot and CSV fields.

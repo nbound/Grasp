@@ -2,8 +2,8 @@
 
 Express/Socket.IO with authenticated hosting, guest joins, durable gameplay,
 atomic scoring, restart recovery, results/CSV, study history and cosmetics.
-See [local setup](../docs/local-setup.md), [deployment](../docs/deployment.md)
-and the [server and socket API](../docs/game-contract.md).
+See [local setup](../docs/operations/local-setup.md), [deployment](../docs/operations/deployment.md)
+and the [server and socket API](../docs/engineering/game-contract.md).
 
 ## Local setup
 
@@ -36,7 +36,7 @@ existing teacher session is reused, never replaced by a guest.
 
 ## Security and lifecycle
 
-- See the [lobby events](../docs/game-contract.md#lobby-events).
+- See the [lobby events](../docs/engineering/game-contract.md#lobby-events).
   `host_create` checks permanent-user status and quiz ownership, then inserts
   through the user's RLS client. Cryptographically random six-digit PINs use
   database uniqueness and bounded collision retries.
@@ -86,7 +86,7 @@ ownership, room isolation, retries, presence, rate limits, PIN collisions, and
 Supabase SDK user-token versus service-key requests. They never load app env files.
 
 To verify your new **hosted** project with the running local backend, follow
-the [hosted smoke-test guide](../docs/testing.md#hosted-supabase-lobby-smoke-test). Its explicit
+the [hosted smoke-test guide](../docs/operations/testing.md#hosted-supabase-lobby-smoke-test). Its explicit
 `npm run smoke:hosted -- --project-ref YOUR_NEW_PROJECT_REF` command creates
 temporary test fixtures and checks hosting plus three student joins. Add
 `--hold` to keep its lobby open for student browser testing. This opt-in runner

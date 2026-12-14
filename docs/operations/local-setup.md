@@ -8,13 +8,13 @@ npm run setup
 
 ## Start Supabase
 
-For local development, start Docker, then run `npx supabase start` from the repository root. The [local configuration](../supabase/config.toml) supplies the API on port 54321, enables guest sign-in and email confirmation, and allows redirects from the default frontend origin. Use the API URL and keys from the CLI status output and open the local Mailpit URL shown there to read confirmation and recovery emails.
+For local development, start Docker, then run `npx supabase start` from the repository root. The [local configuration](../../supabase/config.toml) supplies the API on port 54321, enables guest sign-in and email confirmation, and allows redirects from the default frontend origin. Use the API URL and keys from the CLI status output and open the local Mailpit URL shown there to read confirmation and recovery emails.
 
 For a hosted development project, apply the full migration chain and configure Auth as described in the [deployment guide](deployment.md). Use that project's URL and keys in both services.
 
 ## Configure the browser and server
 
-Copy [frontend/.env.example](../frontend/.env.example) to `frontend/.env.local` and [server/.env.example](../server/.env.example) to `server/.env.local` when those destination files do not already exist.
+Copy [frontend/.env.example](../../frontend/.env.example) to `frontend/.env.local` and [server/.env.example](../../server/.env.example) to `server/.env.local` when those destination files do not already exist.
 
 | File | Values |
 | --- | --- |
@@ -34,7 +34,7 @@ npm run dev:frontend
 
 Open [http://localhost:5173](http://localhost:5173). [http://localhost:3001/health](http://localhost:3001/health) reports whether the server process is running. Run `npm --prefix server run check:connection` to separately check the Supabase connection and lobby prerequisites. Restart the relevant process after changing environment variables.
 
-Create a confirmed account and use the configured invitation to [enroll as a teacher](accounts.md#teacher-enrollment). To test several students on one computer, use independent browser profiles or isolated test contexts. Tabs in the same profile share the Auth identity.
+Create a confirmed account and use the configured invitation to [enroll as a teacher](../product/accounts.md#teacher-enrollment). To test several students on one computer, use independent browser profiles or isolated test contexts. Tabs in the same profile share the Auth identity.
 
 ## Test on another device
 
