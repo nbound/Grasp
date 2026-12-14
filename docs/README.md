@@ -16,9 +16,7 @@ Grasp is a live classroom quiz app. Teachers write and host quizzes, students jo
 
 ## Sprint history
 
-The reports use the product backlog for planned scope and Git history for implementation and integration dates.
-
-- [Sprint 2](sprint-2.md) follows the lobby foundation and the delayed first playable game.
+- [Sprint 2](sprint-2.md) covers the first playable game, scoring, and host controls.
 - [Sprint 3](sprint-3.md) covers results, exports, reconnection, and gameplay verification.
 - [Sprint 4](sprint-4.md) covers classroom settings, accounts, release hardening, and later follow-up work.
 
